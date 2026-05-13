@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🐍 贪吃蛇</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0a0a1a;color:#fff;min-height:100vh;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+.header{text-align:center;padding:12px 16px 6px;background:#0d0d20;position:relative}
+.header h1{font-size:20px}
+.header .back{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.header .back:active{background:rgba(255,255,255,.2)}
+.stats{display:flex;justify-content:center;gap:24px;padding:8px 16px;background:#0d0d20;font-size:14px;color:#aaa}
+.stats span{color:#43e97b;font-weight:700}
+.canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:10px}
+canvas{background:#111128;border-radius:12px;max-width:100%;max-height:100%;box-shadow:0 0 40px rgba(67,233,123,.1);touch-action:none}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 20px 20px;max-width:300px;margin:0 auto;width:100%}
+.controls button{aspect-ratio:1.2;border:none;border-radius:12px;font-size:24px;background:rgba(67,233,123,.15);color:#43e97b;cursor:pointer;touch-action:none}
+.controls button:active{background:rgba(67,233,123,.3);transform:scale(.92)}
+.controls .empty{visibility:hidden}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(8px)}
+.overlay.show{display:flex}
+.overlay-box{background:linear-gradient(145deg,#1a1a3e,#0f0f23);border-radius:20px;padding:32px 24px;text-align:center;max-width:300px;width:90%;border:1px solid rgba(255,255,255,.1)}
+.overlay-box h2{font-size:24px;margin-bottom:8px}
+.overlay-box p{color:#aaa;margin-bottom:16px;font-size:14px}
+.overlay-box .score{font-size:42px;font-weight:800;color:#43e97b;margin:8px 0}
+.overlay-box .best{font-size:13px;color:#888;margin-bottom:12px}
+.overlay-box button{width:100%;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:700;color:#0a0a1a;cursor:pointer;background:linear-gradient(135deg,#43e97b,#38f9d7)}
+.overlay-box button:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="header">
+<a class="back" href="../../index.html">‹</a>
+<h1>🐍 贪吃蛇</h1>
+</div>
+<div class="stats">
+<div>分数 <span id="score">0</span></div>
+<div>最高 <span id="best">0</span></div>
+</div>
+<div class="canvas-wrap">
+<canvas id="gameCanvas"></canvas>
+</div>
+<div class="controls">
+<button class="empty"></button>
+<button id="btnUp">⬆️</button>
+<button class="empty"></button>
+<button id="btnLeft">⬅️</button>
+<button id="btnDown">⬇️</button>
+<button id="btnRight">➡️</button>
+</div>
+
+<div class="overlay" id="overlay">
+<div class="overlay-box">
+<h2>💀 游戏结束</h2>
+<div class="score" id="finalScore">0</div>
+<div class="best" id="finalBest">最高纪录: 0</div>
+<button onclick="startGame()">再来一次 🔄</button>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('gameCanvas')
+const ctx=canvas.getContext('2d')
+const size=20
+let w,h,cell
+let snake,food,dir,nextDir,score,best=0,gameOver=false,loop,playing=false
+
+function resize(){
+  const wrap=canvas.parentElement
+  const m=Math.min(wrap.clientWidth-20,wrap.clientHeight-20,400)
+  const cols=Math.floor(m/size)
+  w=cols;h=cols
+  cell=Math.floor(m/cols)
+  canvas.width=cell*w
+  canvas.height=cell*h
+}
+resize()
+window.addEventListener('resize',resize)
+
+function startGame(){
+  const mid=Math.floor(w/2)
+  snake=[{x:mid,y:mid},{x:mid-1,y:mid},{x:mid-2,y:mid}]
+  dir={x:1,y:0};nextDir={x:1,y:0}
+  score=0;gameOver=false;playing=true
+  document.getElementById('score').textContent='0'
+  document.getElementById('overlay').classList.remove('show')
+  document.getElementById('best').textContent=best
+  spawnFood()
+  if(loop)clearInterval(loop)
+  loop=setInterval(update,150)
+}
+
+function spawnFood(){
+  let p
+  do{p={x:Math.floor(Math.random()*w),y:Math.floor(Math.random()*h)}}
+  while(snake.some(s=>s.x===p.x&&s.y===p.y))
+  food=p
+}
+
+function update(){
+  if(gameOver||!playing)return
+  dir={...nextDir}
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y}
+  if(head.x<0||head.x>=w||head.y<0||head.y>=h||snake.some(s=>s.x===head.x&&s.y===head.y)){
+    gameOver=true;playing=false
+    clearInterval(loop)
+    best=Math.max(best,score)
+    document.getElementById('finalScore').textContent=score
+    document.getElementById('finalBest').textContent='最高纪录: '+best
+    document.getElementById('overlay').classList.add('show')
+    document.getElementById('best').textContent=best
+    return
+  }
+  snake.unshift(head)
+  if(head.x===food.x&&head.y===food.y){
+    score++
+    document.getElementById('score').textContent=score
+    spawnFood()
+  }else snake.pop()
+  draw()
+}
+
+function draw(){
+  ctx.fillStyle='#111128'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  snake.forEach((s,i)=>{
+    ctx.fillStyle=i===0?'#43e97b':'#2ecc71'
+    ctx.shadowColor='rgba(67,233,123,.3)'
+    ctx.shadowBlur=6
+    ctx.beginPath()
+    ctx.roundRect(s.x*cell+1,s.y*cell+1,cell-2,cell-2,4)
+    ctx.fill()
+    ctx.shadowBlur=0
+  })
+  ctx.fillStyle='#ff6b6b'
+  ctx.shadowColor='rgba(255,107,107,.4)'
+  ctx.shadowBlur=10
+  ctx.beginPath()
+  ctx.arc(food.x*cell+cell/2,food.y*cell+cell/2,cell/2-2,0,Math.PI*2)
+  ctx.fill()
+  ctx.shadowBlur=0
+}
+
+ctx.roundRect=function(x,y,w,h,r){
+  this.moveTo(x+r,y)
+  this.lineTo(x+w-r,y)
+  this.quadraticCurveTo(x+w,y,x+w,y+r)
+  this.lineTo(x+w,y+h-r)
+  this.quadraticCurveTo(x+w,y+h,x+w-r,y+h)
+  this.lineTo(x+r,y+h)
+  this.quadraticCurveTo(x,y+h,x,y+h-r)
+  this.lineTo(x,y+r)
+  this.quadraticCurveTo(x,y,x+r,y)
+  this.closePath()
+}
+
+function setDir(x,y){
+  if(dir.x!==-x||dir.y!==-y)nextDir={x,y}
+}
+
+document.getElementById('btnUp').addEventListener('click',()=>setDir(0,-1))
+document.getElementById('btnDown').addEventListener('click',()=>setDir(0,1))
+document.getElementById('btnLeft').addEventListener('click',()=>setDir(-1,0))
+document.getElementById('btnRight').addEventListener('click',()=>setDir(1,0))
+
+let ts=null
+canvas.addEventListener('touchstart',e=>{
+  const t=e.touches[0];ts={x:t.clientX,y:t.clientY}
+})
+canvas.addEventListener('touchend',e=>{
+  if(!ts)return
+  const t=e.changedTouches[0]
+  const dx=t.clientX-ts.x,dy=t.clientY-ts.y
+  if(Math.abs(dx)>Math.abs(dy)){
+    if(dx>20)setDir(1,0)
+    else if(dx<-20)setDir(-1,0)
+  }else{
+    if(dy>20)setDir(0,1)
+    else if(dy<-20)setDir(0,-1)
+  }
+  ts=null
+})
+
+document.addEventListener('keydown',e=>{
+  switch(e.key){
+    case 'ArrowUp':setDir(0,-1);break
+    case 'ArrowDown':setDir(0,1);break
+    case 'ArrowLeft':setDir(-1,0);break
+    case 'ArrowRight':setDir(1,0);break
+  }
+})
+
+startGame()
+</script>
+</body>
+</html>

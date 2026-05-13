@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>游戏导航站</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f0f23;color:#fff;min-height:100vh;overflow-x:hidden}
+.header{text-align:center;padding:30px 16px 10px}
+.header h1{font-size:28px;background:linear-gradient(135deg,#f093fb,#f5576c,#4facfe);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800}
+.header p{font-size:14px;color:#888;margin-top:6px}
+.games{padding:16px;display:flex;flex-direction:column;gap:18px;max-width:480px;margin:0 auto;padding-bottom:40px}
+.game-card{background:linear-gradient(145deg,#1a1a3e,#16162a);border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06)}
+.game-cover{position:relative;height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.game-cover .emoji-bg{font-size:80px;opacity:.9}
+.game-cover .cover-label{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);padding:4px 12px;border-radius:8px;font-size:12px;color:#ffd700}
+.game-info{padding:16px}
+.game-info h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.game-info p{font-size:13px;color:#aaa;margin-bottom:14px;line-height:1.5}
+.btn-play{display:block;width:100%;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;text-align:center;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn-play:active{transform:scale(.96)}
+.sheep-cover{background:linear-gradient(135deg,#667eea,#764ba2)}
+.sheep-cover .cover-btn{background:linear-gradient(135deg,#667eea,#764ba2)}
+.snake-cover{background:linear-gradient(135deg,#43e97b,#38f9d7)}
+.snake-cover .cover-btn{background:linear-gradient(135deg,#43e97b,#38f9d7);color:#0a0a1a}
+.jump-cover{background:linear-gradient(135deg,#fa709a,#fee140)}
+.jump-cover .cover-btn{background:linear-gradient(135deg,#fa709a,#fee140);color:#0a0a1a}
+.racing-cover{background:linear-gradient(135deg,#f5576c,#ff6a00)}
+.racing-cover .cover-btn{background:linear-gradient(135deg,#f5576c,#ff6a00)}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>🎮 游戏导航站</h1>
+<p>精选小游戏，随时随地嗨起来</p>
+</div>
+<div class="games">
+
+<div class="game-card">
+<div class="game-cover sheep-cover">
+<span class="emoji-bg">🐑</span>
+<span class="cover-label">🔥 热门</span>
+</div>
+<div class="game-info">
+<h2>🐑 羊了个羊</h2>
+<p>消除挑战！同样的图标点3个就能消除，看看你能过几关？</p>
+<a class="btn-play" style="background:linear-gradient(135deg,#667eea,#764ba2)" href="games/sheep/index.html">开始游戏</a>
+</div>
+</div>
+
+<div class="game-card">
+<div class="game-cover snake-cover">
+<span class="emoji-bg">🐍</span>
+</div>
+<div class="game-info">
+<h2>🐍 贪吃蛇</h2>
+<p>经典贪吃蛇！吃食物变长，别撞到自己和墙壁哦～</p>
+<a class="btn-play" style="background:linear-gradient(135deg,#43e97b,#38f9d7);color:#0a0a1a" href="games/snake/index.html">开始游戏</a>
+</div>
+</div>
+
+<div class="game-card">
+<div class="game-cover jump-cover">
+<span class="emoji-bg">🤸</span>
+</div>
+<div class="game-info">
+<h2>🤸 跳一跳</h2>
+<p>按住蓄力，松手跳跃！在平台间精准跳跃，挑战最高分！</p>
+<a class="btn-play" style="background:linear-gradient(135deg,#fa709a,#fee140);color:#0a0a1a" href="games/jump/index.html">开始游戏</a>
+</div>
+</div>
+
+<div class="game-card">
+<div class="game-cover racing-cover">
+<span class="emoji-bg">🏎️</span>
+</div>
+<div class="game-info">
+<h2>🏎️ 赛车狂飙</h2>
+<p>躲避车流，极速狂飙！左右滑动控制赛车，看你能跑多远！</p>
+<a class="btn-play" style="background:linear-gradient(135deg,#f5576c,#ff6a00)" href="games/racing/index.html">开始游戏</a>
+</div>
+</div>
+
+</div>
+</body>
+</html>

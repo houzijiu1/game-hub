@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🐑 羊了个羊</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#1a1a2e;color:#fff;min-height:100vh;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+.header{text-align:center;padding:12px 16px 6px;background:#16213e;position:relative}
+.header h1{font-size:20px}
+.header .back{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.header .back:active{background:rgba(255,255,255,.2)}
+.stats{display:flex;justify-content:center;gap:24px;padding:8px 16px;background:#16213e;font-size:14px;color:#aaa}
+.stats span{color:#ffd700;font-weight:700}
+.board-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:320px;width:100%;margin:0 auto}
+.tile{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(145deg,#2d2d5e,#1e1e40);border:2px solid rgba(255,255,255,.08);cursor:pointer;transition:transform .15s,opacity .15s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.tile:active{transform:scale(.92)}
+.tile.removed{visibility:hidden;pointer-events:none}
+.tile.cursor{outline:3px solid #ffd700;outline-offset:2px;transform:scale(1.05)}
+.slot-area{background:#0f0f23;border-top:2px solid rgba(255,255,255,.08);padding:10px 16px 16px;position:relative}
+.slot-label{font-size:12px;color:#666;text-align:center;margin-bottom:6px}
+.slot-label span{color:#ff6b6b;font-weight:700}
+.slots{display:flex;gap:6px;justify-content:center;max-width:320px;margin:0 auto}
+.slot{width:44px;height:44px;border-radius:8px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:22px;transition:all .2s}
+.slot.filled{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);border-style:solid;animation:pop .2s}
+.slot.match{background:rgba(80,255,80,.15);border-color:#4caf50}
+.slot.fail{background:rgba(255,80,80,.15);border-color:#ff5252}
+@keyframes pop{0%{transform:scale(.7)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(8px)}
+.overlay.show{display:flex}
+.overlay-box{background:linear-gradient(145deg,#1a1a3e,#0f0f23);border-radius:20px;padding:32px 24px;text-align:center;max-width:300px;width:90%;border:1px solid rgba(255,255,255,.1)}
+.overlay-box h2{font-size:24px;margin-bottom:8px}
+.overlay-box p{color:#aaa;margin-bottom:16px;font-size:14px}
+.overlay-box .score{font-size:36px;font-weight:800;color:#ffd700;margin:8px 0}
+.overlay-box button{width:100%;padding:12px;border:none;border-radius:10px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#667eea,#764ba2);margin-top:8px}
+.overlay-box button:active{transform:scale(.96)}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+</style>
+</head>
+<body>
+<div class="header">
+<a class="back" href="../../index.html">‹</a>
+<h1>🐑 羊了个羊</h1>
+</div>
+<div class="stats">
+<div>关卡 <span id="level">1</span></div>
+<div>已消除 <span id="matched">0</span></div>
+</div>
+<div class="board-wrap">
+<div class="grid" id="grid"></div>
+</div>
+<div class="slot-area">
+<div class="slot-label">槽位 (<span id="slotCount">0</span>/7)</div>
+<div class="slots" id="slots"></div>
+</div>
+
+<div class="overlay" id="winOverlay">
+<div class="overlay-box">
+<h2>🎉 恭喜过关！</h2>
+<div class="score" id="winScore">0</div>
+<p>太厉害了，继续挑战下一关吧！</p>
+<button onclick="nextLevel()">下一关 ➜</button>
+</div>
+</div>
+<div class="overlay" id="loseOverlay">
+<div class="overlay-box">
+<h2>💔 游戏结束</h2>
+<div class="score" id="loseScore">0</div>
+<p>槽位已满，重新挑战吧！</p>
+<button onclick="restartGame()">再来一次 🔄</button>
+</div>
+</div>
+
+<script>
+const SYMBOLS = ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🥝','🍌','🍉','🥥','🍍']
+let tiles = [], slot = [], level = 1, matched = 0, isPlaying = false
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function initGame(){
+  const pairs = 6 + level
+  let pool = shuffle([...SYMBOLS]).slice(0,pairs)
+  let arr = []
+  pool.forEach(s=>{arr.push(s,s,s)})
+  tiles = shuffle(arr)
+  slot = []
+  matched = 0
+  isPlaying = true
+  document.getElementById('matched').textContent='0'
+  document.getElementById('slotCount').textContent='0'
+  render()
+}
+
+function render(){
+  const grid = document.getElementById('grid')
+  grid.innerHTML=''
+  let cols=4
+  grid.style.gridTemplateColumns=`repeat(${cols},1fr)`
+  tiles.forEach((s,i)=>{
+    const d=document.createElement('div')
+    d.className='tile'+(s===''?' removed':'')+(i===cursorIdx&&s!==''?' cursor':'')
+    d.textContent=s
+    d.dataset.idx=i
+    if(s!=='') d.onclick=()=>{cursorIdx=i;selectTile(i)}
+    grid.appendChild(d)
+  })
+  const slotsEl=document.getElementById('slots')
+  slotsEl.innerHTML=''
+  for(let i=0;i<7;i++){
+    const s=document.createElement('div')
+    s.className='slot'
+    if(i<slot.length){s.textContent=slot[i];s.classList.add('filled')}
+    slotsEl.appendChild(s)
+  }
+  document.getElementById('slotCount').textContent=slot.length
+}
+
+function selectTile(idx){
+  if(!isPlaying||tiles[idx]==='')return
+  if(slot.length>=7)return
+  const sym=tiles[idx]
+  tiles[idx]=''
+  slot.push(sym)
+  const next=tiles.findIndex((t,i)=>t!==''&&i!==idx)
+  cursorIdx=next>=0?next:0
+  render()
+  if(slot.length>=3){
+    checkMatch()
+  }else if(tiles.every(t=>t==='')){
+    isPlaying=false
+    document.getElementById('loseScore').textContent=matched
+    document.getElementById('loseOverlay').classList.add('show')
+  }
+}
+
+function checkMatch(){
+  const counts={}
+  slot.forEach(s=>{counts[s]=(counts[s]||0)+1})
+  let matchedSym=null
+  for(let s in counts){
+    if(counts[s]>=3){matchedSym=s;break}
+  }
+  if(matchedSym){
+    let removed=0
+    slot=slot.filter(s=>{
+      if(s===matchedSym&&removed<3){removed++;return false}
+      return true
+    })
+    matched++
+    document.getElementById('matched').textContent=matched
+    render()
+    if(tiles.every(t=>t==='')){
+      const c2={}
+      slot.forEach(s=>c2[s]=(c2[s]||0)+1)
+      if(slot.length===0){
+        isPlaying=false
+        document.getElementById('winScore').textContent=matched
+        document.getElementById('winOverlay').classList.add('show')
+      }else if(!Object.values(c2).some(v=>v>=3)){
+        isPlaying=false
+        document.getElementById('loseScore').textContent=matched
+        document.getElementById('loseOverlay').classList.add('show')
+      }
+    }
+  }else{
+    if(tiles.every(t=>t==='')){
+      isPlaying=false
+      document.getElementById('loseScore').textContent=matched
+      document.getElementById('loseOverlay').classList.add('show')
+    }else if(slot.length>=7){
+      isPlaying=false
+      document.getElementById('loseScore').textContent=matched
+      document.getElementById('loseOverlay').classList.add('show')
+    }
+  }
+}
+
+function nextLevel(){
+  level++
+  document.getElementById('level').textContent=level
+  document.getElementById('winOverlay').classList.remove('show')
+  initGame()
+}
+
+function restartGame(){
+  level=1
+  document.getElementById('level').textContent='1'
+  document.getElementById('loseOverlay').classList.remove('show')
+  document.getElementById('winOverlay').classList.remove('show')
+  initGame()
+}
+
+let cursorIdx=0
+
+function moveCursor(dx,dy){
+  const cols=4
+  const visible=tiles.map((t,i)=>t!==''?i:-1).filter(i=>i>=0)
+  if(!visible.length)return
+  const cur=visible.indexOf(cursorIdx)
+  if(cur<0){cursorIdx=visible[0];render();return}
+  const row=Math.floor(cursorIdx/cols),col=cursorIdx%cols
+  let nr=row+dy,nc=col+dx
+  if(dy!==0){
+    const ni=nr*cols+nc
+    if(tiles[ni]&&tiles[ni]!==''){cursorIdx=ni;render();return}
+    for(let c=0;c<cols;c++){
+      const ti=nr*cols+c
+      if(tiles[ti]&&tiles[ti]!==''){cursorIdx=ti;render();return}
+    }
+    for(let c=0;c<cols;c++){
+      const ti=row*cols+c
+      if(tiles[ti]&&tiles[ti]!==''){cursorIdx=ti;render();return}
+    }
+  }else{
+    const ni=row*cols+nc
+    if(nc>=0&&nc<cols&&tiles[ni]&&tiles[ni]!==''){cursorIdx=ni;render();return}
+    let step=dx>0?1:-1
+    for(let c=col+step;c>=0&&c<cols;c+=step){
+      const ti=row*cols+c
+      if(tiles[ti]&&tiles[ti]!==''){cursorIdx=ti;render();return}
+    }
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(!isPlaying)return
+  switch(e.key){
+    case 'ArrowUp':e.preventDefault();moveCursor(0,-1);break
+    case 'ArrowDown':e.preventDefault();moveCursor(0,1);break
+    case 'ArrowLeft':e.preventDefault();moveCursor(-1,0);break
+    case 'ArrowRight':e.preventDefault();moveCursor(1,0);break
+    case ' ':
+    case 'Enter':e.preventDefault();selectTile(cursorIdx);break
+  }
+})
+
+initGame()
+</script>
+</body>
+</html>
